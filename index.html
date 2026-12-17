@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>⚡ Thomas 專屬英文閃卡＆弱點狙擊系統</title>
+<style>
+  :root {
+    --primary: #0f766e; --primary-dark: #064e3b; --bg: #f1f5f9;
+    --card-bg: #ffffff; --text: #0f172a; --muted: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", "PingFang TC", sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh; padding: 14px;
+  }
+  .app { max-width: 700px; margin: 0 auto; }
+  .topbar {
+    background: linear-gradient(135deg, #064e3b 0%, #0f766e 58%, #0284c7 100%);
+    color: #fff; border-radius: 16px; padding: 16px 18px; margin-bottom: 12px;
+    box-shadow: 0 8px 20px rgba(15,118,110,0.2);
+  }
+  .top-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .topbar h1 { font-size: 18px; font-weight: 900; }
+  .sync-badge {
+    font-size: 11.5px; background: rgba(255,255,255,0.18); padding: 4px 10px;
+    border-radius: 99px; font-weight: 700; white-space: nowrap;
+  }
+  .pack-select {
+    width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.35);
+    background: rgba(255,255,255,0.95); color: #0f172a; font-size: 13.5px; font-weight: 800;
+    margin-top: 4px; cursor: pointer;
+  }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .stat { background: rgba(255,255,255,0.14); border-radius: 10px; padding: 8px 6px; text-align: center; }
+  .stat .num { font-size: 18px; font-weight: 900; color: #fde047; }
+  .stat .lbl { font-size: 11px; opacity: 0.92; }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .f-btn {
+    flex: 1; min-width: 115px; padding: 8.5px 10px; border: 1.5px solid #cbd5e1;
+    background: #fff; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+    color: #334155; cursor: pointer; transition: all 0.15s;
+  }
+  .f-btn.active { background: #0f766e; color: #fff; border-color: #0f766e; }
+
+  .card-stage {
+    background: var(--card-bg); border-radius: 18px; padding: 24px 20px;
+    box-shadow: 0 10px 25px rgba(15,23,42,0.08); border: 1px solid #e2e8f0;
+    min-height: 325px; display: flex; flex-direction: column; justify-content: space-between;
+    cursor: pointer; user-select: none; margin-bottom: 12px;
+  }
+  .card-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+  .cat-pill { background: #f0fdfa; color: #0f766e; padding: 3px 10px; border-radius: 99px; font-weight: 800; border: 1px solid #99f6e4; }
+  .word-area { text-align: center; padding: 24px 8px; }
+  .word { font-size: 30px; font-weight: 900; color: #0f172a; font-family: Georgia, serif; margin-bottom: 8px; word-break: break-word; }
+  .syllable { font-size: 14px; color: #64748b; margin-bottom: 14px; }
+  .speak-btn {
+    display: inline-flex; align-items: center; gap: 5px; padding: 7px 15px;
+    background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 99px;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .tap-hint { text-align: center; font-size: 12.5px; color: #94a3b8; margin-top: 12px; }
+
+  .back-panel {
+    display: none; border-top: 2px dashed #e2e8f0; padding-top: 14px; margin-top: 10px; text-align: left;
+  }
+  .back-panel.show { display: block; }
+  .meaning { font-size: 17px; font-weight: 800; color: #0f766e; margin-bottom: 10px; }
+  .hack { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 9px 12px; border-radius: 6px; font-size: 13.2px; line-height: 1.55; margin-bottom: 10px; }
+  .example { background: #f8fafc; border-left: 4px solid #3b82f6; padding: 8px 12px; border-radius: 6px; font-size: 13px; font-style: italic; color: #334155; }
+
+  .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .act-btn {
+    padding: 13px 8px; border-radius: 12px; font-size: 13.5px; font-weight: 800;
+    border: 2px solid transparent; cursor: pointer; transition: transform 0.1s;
+  }
+  .act-btn:active { transform: scale(0.97); }
+  .btn-master { background: #dcfce7; color: #166534; border-color: #22c55e; }
+  .btn-review { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+  .btn-sos    { background: #fee2e2; color: #991b1b; border-color: #ef4444; }
+
+  .nav-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .nav-btn { padding: 9px 16px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; font-weight: 700; cursor: pointer; }
+  .empty-state { text-align: center; padding: 50px 20px; color: #0f766e; font-size: 16px; font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="top-row">
+      <h1>⚡ Thomas 專屬英文閃卡系統</h1>
+      <span class="sync-badge" id="sync-badge">☁️ Thomas 專屬題庫</span>
+    </div>
+    <select class="pack-select" id="pack-select" onchange="changePack(this.value)"></select>
+    <div class="stats">
+      <div class="stat"><div class="num" id="st-total">0</div><div class="lbl">本包卡片</div></div>
+      <div class="stat"><div class="num" id="st-todo">0</div><div class="lbl">🔥 待消滅</div></div>
+      <div class="stat"><div class="num" id="st-sos">0</div><div class="lbl">🆘 睡前急救</div></div>
+      <div class="stat"><div class="num" id="st-done">0</div><div class="lbl">😎 已封印</div></div>
+    </div>
+  </div>
+
+  <div class="filters">
+    <button class="f-btn active" onclick="setFilter('todo', this)">🔥 待消滅清單</button>
+    <button class="f-btn" onclick="setFilter('sos', this)">🛏️ 睡前急救(🆘)</button>
+    <button class="f-btn" onclick="setFilter('mastered', this)">😎 已封印墓地</button>
+    <button class="f-btn" onclick="setFilter('all', this)">📚 全部題庫</button>
+  </div>
+
+  <div class="card-stage" id="stage" onclick="flipCard()">
+    <div id="card-content"></div>
+  </div>
+
+  <div class="actions">
+    <button class="act-btn btn-master" onclick="mark('mastered')">😎 秒懂！封印</button>
+    <button class="act-btn btn-review" onclick="mark('review')">🤔 明天再考我</button>
+    <button class="act-btn btn-sos" onclick="mark('sos')">🆘 睡前急救室</button>
+  </div>
+
+  <div class="nav-row">
+    <button class="nav-btn" onclick="step(-1)">◀ 上一張</button>
+    <span id="counter" style="font-weight:700;color:#475569;font-size:13px;">0 / 0</span>
+    <button class="nav-btn" onclick="step(1)">下一張 ▶</button>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = "thomas_en_flashcard_status_v1";
+const CLOUD_TOPIC = "thomas_en_sniper_8c4e91b2";
+const PACK_META = {"th_115_m2": "衛道國一 115上二段｜核心單字・片語・文法防呆 (36張)"};
+const CARDS_DB = [
+  {
+    "id": "th_115m2_01",
+    "pack": "th_115_m2",
+    "word": "dinosaur",
+    "syllable": "di · no · saur [ˈdaɪnəˌsɔr]",
+    "meaning": "n. [C] 恐龍（複數 dinosaurs）",
+    "shortAns": "n. [C] 恐龍",
+    "hack": "🚨 <b>二段 Q2 複數拼字防呆！</b>下句出現 <code>They were amazing animals</code> 且字尾印 <code>rs</code>，填答案卷務必加 <b>-s</b> 寫成 <b>dinosaurs</b>！",
+    "example": "I love to read books about dinosaurs. They lived on Earth millions of years ago. (Q2)",
+    "cat": "phonics",
+    "catName": "🚨 拼字單複數急救"
+  },
+  {
+    "id": "th_115m2_02",
+    "pack": "th_115_m2",
+    "word": "at the meet-and-greet",
+    "syllable": "at the meet-and-greet",
+    "meaning": "phr. 在見面會上（活動場合用 at）",
+    "shortAns": "phr. 在見面會上",
+    "hack": "🚨 <b>二段 Q65 卷面猶豫重點！</b>你最後選對 <code>at</code> 超棒！口訣：<b>活動場合（concert / party / meet-and-greet）一律用 at</b>，不用 in！",
+    "example": "All the fans are having a good time at the meet-and-greet now. (Q65)",
+    "cat": "grammar",
+    "catName": "🚨 介系詞防呆"
+  },
+  {
+    "id": "th_115m2_03",
+    "pack": "th_115_m2",
+    "word": "at a concert",
+    "syllable": "at a con · cert [ˈkɑnsɚt]",
+    "meaning": "phr. 在演唱會／音樂會上",
+    "shortAns": "phr. 在演唱會／音樂會上",
+    "hack": "🚨 <b>第 1 頁邊緣猶豫點！</b>「去聽音樂會」用 <code>go to a concert</code>；「在音樂會現場」用 <b>at a concert / at the concert</b>（勿寫 in the concert）！",
+    "example": "My sister and I went to a concert last night and enjoyed the singer's performance. (Q6)",
+    "cat": "grammar",
+    "catName": "🚨 介系詞防呆"
+  },
+  {
+    "id": "th_115m2_04",
+    "pack": "th_115_m2",
+    "word": "All the fans",
+    "syllable": "All the fans",
+    "meaning": "phr. 所有的粉絲們（特指現場粉絲加 the）",
+    "shortAns": "phr. 所有的粉絲們",
+    "hack": "🚨 <b>二段 Q65 翻譯扣分風險提醒！</b>翻譯「見面會上所有的粉絲們」屬特指對象，課本標準句型為 <b>All the fans</b>（漏 the 可能被嚴格扣 0.5 分）！",
+    "example": "All the fans are having a good time at the meet-and-greet now. That is all for today's report. (Q65)",
+    "cat": "grammar",
+    "catName": "🚨 翻譯冠詞防呆"
+  },
+  {
+    "id": "th_115m2_05",
+    "pack": "th_115_m2",
+    "word": "wait for one's turn",
+    "syllable": "wait for one's turn",
+    "meaning": "phr. 等待輪到某人的機會",
+    "shortAns": "phr. 等待輪到某人的機會",
+    "hack": "✅ <b>二段 Q64 翻譯滿分片語！</b><code>turn</code> 作名詞表「輪到的順序／機會」，搭配介系詞 <b>for</b>，前接所有格 <code>your / my / his</code>。",
+    "example": "Please read the sign. Be quiet and wait for your turn. (Q64)",
+    "cat": "chunks",
+    "catName": "⭐ 課本黃金片語"
+  },
+  {
+    "id": "th_115m2_06",
+    "pack": "th_115_m2",
+    "word": "wake someone up",
+    "syllable": "wake ... up",
+    "meaning": "phr. 把某人叫醒（代名詞放中間）",
+    "shortAns": "phr. 把某人叫醒",
+    "hack": "🔥 <b>二段 Q21 必考分離片語！</b>受詞是「代名詞受格（her / him / them）」時<b>必須放中間</b>：<code>wake her up</code>（絕不可寫 wake up her）！",
+    "example": "Mary is still sleeping. We should wake her up for PE class. (Q21)",
+    "cat": "grammar",
+    "catName": "⚡ 文法高頻陷阱"
+  },
+  {
+    "id": "th_115m2_07",
+    "pack": "th_115_m2",
+    "word": "never ... or ...",
+    "syllable": "never A or B",
+    "meaning": "grammar 絕不要 A 或 B（否定句用 or）",
+    "shortAns": "grammar 絕不要 A 或 B",
+    "hack": "🔥 <b>二段 Q34 全校陷阱題（你答對超強！）</b>肯定句用 <code>and</code>，但遇到 <b>not / never / don't</b> 否定句列舉兩件事時，必須改用 <b>or</b>！",
+    "example": "You should never drink or eat while inside the science lab. (Q34)",
+    "cat": "grammar",
+    "catName": "⚡ 文法高頻陷阱"
+  },
+  {
+    "id": "th_115m2_08",
+    "pack": "th_115_m2",
+    "word": "on Monday mornings",
+    "syllable": "on Mon · day morn · ings",
+    "meaning": "phr. 在每個星期一早上（特定時段用 on）",
+    "shortAns": "phr. 在每個星期一早上",
+    "hack": "🔥 <b>二段 Q30 時間介系詞總整理！</b>泛指早上用 <code>in the morning</code>；一旦加上「星期／日期／形容詞」變特定某天早上，立刻改用 <b>on</b>！",
+    "example": "I have math class on Monday mornings. (Q30)",
+    "cat": "grammar",
+    "catName": "⚡ 文法高頻陷阱"
+  },
+  {
+    "id": "th_115m2_09",
+    "pack": "th_115_m2",
+    "word": "come to an agreement",
+    "syllable": "a · gree · ment [əˈgrimənt]",
+    "meaning": "phr. 達成協議；取得共識",
+    "shortAns": "phr. 達成協議；取得共識",
+    "hack": "🎯 <b>二段 Q11 必背搭配詞！</b>動詞 <code>agree</code>（同意）＋ 名詞尾 <code>-ment</code> ➔ <b>agreement</b>。黃金動詞搭配：<b>come to / reach an agreement on + N</b>。",
+    "example": "After a long discussion, we finally came to an agreement on the issue. (Q11)",
+    "cat": "chunks",
+    "catName": "📘 核心單字搭配"
+  },
+  {
+    "id": "th_115m2_10",
+    "pack": "th_115_m2",
+    "word": "decide on",
+    "syllable": "de · cide on [dɪˈsaɪd]",
+    "meaning": "phr. 決定；選定（某事物）",
+    "shortAns": "phr. 決定；選定",
+    "hack": "🎯 <b>二段 Q13 介系詞搭配！</b><code>decide to V</code>（決定做…）；若後面直接接「名詞選項」，必須加介系詞 <b>on</b> ➔ <code>decide on + N</code>！",
+    "example": "Has the company decided on the color of the uniform? (Q13)",
+    "cat": "chunks",
+    "catName": "📘 核心單字搭配"
+  },
+  {
+    "id": "th_115m2_11",
+    "pack": "th_115_m2",
+    "word": "lose one's temper",
+    "syllable": "lose one's tem · per [ˈtɛmpɚ]",
+    "meaning": "phr. 發脾氣；動怒",
+    "shortAns": "phr. 發脾氣；動怒",
+    "hack": "🎯 <b>二段 Q14 經典慣用語！</b><code>temper</code>（脾氣）永遠配動詞 <b>lose</b>（失去控制＝發脾氣），反義是 <code>keep one's temper</code>（忍住脾氣）。",
+    "example": "Stay calm. Don't lose your temper. (Q14)",
+    "cat": "chunks",
+    "catName": "📘 核心單字搭配"
+  },
+  {
+    "id": "th_115m2_12",
+    "pack": "th_115_m2",
+    "word": "remember + V-ing",
+    "syllable": "re · mem · ber [rɪˈmɛmbɚ]",
+    "meaning": "v. 記得曾經做過某事",
+    "shortAns": "v. 記得曾經做過某事",
+    "hack": "🎯 <b>二段 Q16 必考動名詞！</b>口訣：<b>remember + V-ing</b>＝記得「已經做過」；<b>remember + to V</b>＝記得「等一下要做（還沒做）」！",
+    "example": "I remember visiting this place before. (Q16)",
+    "cat": "grammar",
+    "catName": "📘 核心單字搭配"
+  },
+  {
+    "id": "th_115m2_13",
+    "pack": "th_115_m2",
+    "word": "join",
+    "syllable": "join [dʒɔɪn]",
+    "meaning": "v. 匯合；連接；參加（社團／活動）",
+    "shortAns": "v. 匯合；連接；參加",
+    "hack": "🎯 <b>二段 Q17 一字多義！</b>除了「參加社團」，<code>join</code> 還指兩條路或兩條河「<b>匯合、交會</b>」！",
+    "example": "Do you know where the two rivers join? (Q17)",
+    "cat": "phonics",
+    "catName": "📘 核心單字搭配"
+  },
+  {
+    "id": "th_115m2_14",
+    "pack": "th_115_m2",
+    "word": "be full of",
+    "syllable": "be full of [fʊl]",
+    "meaning": "phr. 充滿著……（= be filled with）",
+    "shortAns": "phr. 充滿著……",
+    "hack": "🎯 <b>二段 Q18 國高中必考同義組！</b>口訣：<b>full 配 of</b>，<b>filled 配 with</b>，千萬別混搭！",
+    "example": "My heart was full of love when he offered to help. (Q18)",
+    "cat": "chunks",
+    "catName": "📘 核心單字搭配"
+  },
+  {
+    "id": "th_115m2_15",
+    "pack": "th_115_m2",
+    "word": "cover",
+    "syllable": "cov · er [ˈkʌvɚ]",
+    "meaning": "n. [C] 封面；蓋子 / v. 覆蓋；涵蓋",
+    "shortAns": "n. [C] 封面；蓋子 / v. 覆蓋；涵蓋",
+    "hack": "🎯 <b>二段 Q19 一字多義！</b><code>on the cover of the magazine</code>＝在雜誌封面上（注意封面是表面，介系詞用 <b>on</b>）。",
+    "example": "There is a movie star on the cover of the magazine. (Q19)",
+    "cat": "phonics",
+    "catName": "📘 核心單字搭配"
+  },
+  {
+    "id": "th_115m2_16",
+    "pack": "th_115_m2",
+    "word": "pass away",
+    "syllable": "pass a · way",
+    "meaning": "phr. 過世；辭世（die 的委婉語）",
+    "shortAns": "phr. 過世；辭世",
+    "hack": "🎯 <b>二段 Q20 高頻動詞片語！</b>表達親友離世用禮貌片語 <b>pass away</b>（無被動語態），過去式為 <code>passed away</code>。",
+    "example": "My grandma passed away ten years ago. (Q20)",
+    "cat": "chunks",
+    "catName": "📘 核心單字搭配"
+  },
+  {
+    "id": "th_115m2_17",
+    "pack": "th_115_m2",
+    "word": "clear / clearly",
+    "syllable": "clear · ly [ˈklɪrlɪ]",
+    "meaning": "adj. 清澈的；清楚的 / adv. 清晰地",
+    "shortAns": "adj. 清澈的；清楚的 / adv. 清晰地",
+    "hack": "🎯 <b>二段 Q12 & Q15 雙考字！</b>修飾名詞 water 用形容詞 <code>clear</code>（清澈）；修飾一般動詞 explain 用副詞 <code>clearly</code>（清楚地）！",
+    "example": "The water is so clear. / Professor Lin can explain those ideas clearly. (Q12, Q15)",
+    "cat": "phonics",
+    "catName": "📘 核心單字搭配"
+  },
+  {
+    "id": "th_115m2_18",
+    "pack": "th_115_m2",
+    "word": "quiet",
+    "syllable": "qui · et [ˈkwaɪət]",
+    "meaning": "adj. 安靜的（小心別拼成 quite！）",
+    "shortAns": "adj. 安靜的",
+    "hack": "✏️ <b>二段 Q5 & Q64 必考易混字！</b>口訣：<code>qui<b>et</b></code>（e 在 t 裡面，靜靜待著＝<b>安靜的</b>）；<code>qui<b>te</b></code>（相當、非常）。",
+    "example": "The library is very quiet. Be quiet and wait for your turn. (Q5, Q64)",
+    "cat": "phonics",
+    "catName": "✏️ 課本必考拼字"
+  },
+  {
+    "id": "th_115m2_19",
+    "pack": "th_115_m2",
+    "word": "Wednesday",
+    "syllable": "Wed · nes · day [ˈwɛnzde]",
+    "meaning": "n. 星期三（注意不發音的 d！）",
+    "shortAns": "n. 星期三",
+    "hack": "✏️ <b>二段 Q7 拼字大魔王！</b>分三段默念拼法：<b>Wed - nes - day</b>，且星期字首永遠要<b>大寫 W</b>！",
+    "example": "Our English teacher gives us a short quiz every Wednesday. (Q7)",
+    "cat": "phonics",
+    "catName": "✏️ 課本必考拼字"
+  },
+  {
+    "id": "th_115m2_20",
+    "pack": "th_115_m2",
+    "word": "mummy",
+    "syllable": "mum · my [ˈmʌmɪ]",
+    "meaning": "n. [C] 木乃伊（複數 mummies）",
+    "shortAns": "n. [C] 木乃伊",
+    "hack": "✏️ <b>二段 Q4 博物館單元字！</b>注意中間是「<b>雙 m</b>」，字尾為子音＋y，複數要去 y 加 ies ➔ <code>mummies</code>。",
+    "example": "We saw a thousand-year-old mummy resting inside a painted wooden coffin. (Q4)",
+    "cat": "phonics",
+    "catName": "✏️ 課本必考拼字"
+  },
+  {
+    "id": "th_115m2_21",
+    "pack": "th_115_m2",
+    "word": "careful",
+    "syllable": "care · ful [ˈkɛrfəl]",
+    "meaning": "adj. 小心的；仔細的（只有一個 l！）",
+    "shortAns": "adj. 小心的；仔細的",
+    "hack": "✏️ <b>二段 Q1 拼字防呆！</b>字尾 <code>-ful</code> 永遠只有「<b>一個 l</b>」（be careful not to V＝小心別做某事）。",
+    "example": "She walks slowly, and is very careful not to step on rocks. (Q1)",
+    "cat": "phonics",
+    "catName": "✏️ 課本必考拼字"
+  },
+  {
+    "id": "th_115m2_22",
+    "pack": "th_115_m2",
+    "word": "staff",
+    "syllable": "staff [stæf]",
+    "meaning": "n. 全體工作人員（集合名詞）",
+    "shortAns": "n. 全體工作人員",
+    "hack": "🔥 <b>二段 Q37 文法亮點！</b><code>staff</code> 不加 s 就可代表全體員工，搭配複數動詞 <code>are preparing</code> 與代名詞 <code>they</code>！",
+    "example": "The festival staff are preparing the stage now. They are putting up lights. (Q37)",
+    "cat": "grammar",
+    "catName": "⚡ 文法高頻陷阱"
+  },
+  {
+    "id": "th_115m2_23",
+    "pack": "th_115_m2",
+    "word": "be ready for",
+    "syllable": "be read · y for [ˈrɛdɪ]",
+    "meaning": "phr. 為……做好準備",
+    "shortAns": "phr. 為……做好準備",
+    "hack": "📰 <b>二段 Q38 必背片語！</b>後面加名詞用 <b>be ready for + N</b>；後面加動作則用 <code>be ready to V</code>。",
+    "example": "I hope everything will be ready for the big night. (Q38)",
+    "cat": "chunks",
+    "catName": "📰 雜誌與克漏字"
+  },
+  {
+    "id": "th_115m2_24",
+    "pack": "th_115_m2",
+    "word": "take a walk / take a look",
+    "syllable": "take a walk / look",
+    "meaning": "phr. 散步 / 看一看",
+    "shortAns": "phr. 散步 / 看一看",
+    "hack": "📰 <b>二段 Q39 平行結構！</b>助動詞 <code>can</code> 後面以 <code>and</code> 連接兩個動作，兩邊動詞必須同時保持原形：<code>take a walk and take a look</code>！",
+    "example": "We can take a walk around the park and take a look at the decorations. (Q39)",
+    "cat": "chunks",
+    "catName": "📰 雜誌與克漏字"
+  },
+  {
+    "id": "th_115m2_25",
+    "pack": "th_115_m2",
+    "word": "deal",
+    "syllable": "deal [dil]",
+    "meaning": "n. [C] 優惠；交易 / v. 處理 (deal with)",
+    "shortAns": "n. [C] 優惠；交易 / v. 處理 (deal with)",
+    "hack": "📰 <b>二段 Q41 ABC雜誌高頻字！</b>購物語境中的 <b>great deals</b> 就是「超值優惠／好康折扣」！（Buy Nothing Day 單元）",
+    "example": "On Black Friday, people can find great deals at stores. (Q41)",
+    "cat": "phonics",
+    "catName": "📰 雜誌與克漏字"
+  },
+  {
+    "id": "th_115m2_26",
+    "pack": "th_115_m2",
+    "word": "agree not to V",
+    "syllable": "a · gree [əˈgri]",
+    "meaning": "phr. 同意不做某事（not 放 to 前）",
+    "shortAns": "phr. 同意不做某事",
+    "hack": "📰 <b>二段 Q42 必考否定不定詞！</b><code>agree to V</code> 的否定把 <code>not</code> 放在 <code>to</code> 前面 ➔ <b>agree not to spend money</b>！",
+    "example": "To celebrate Buy Nothing Day, people agree not to spend any money for 24 hours. (Q42)",
+    "cat": "grammar",
+    "catName": "📰 雜誌與克漏字"
+  },
+  {
+    "id": "th_115m2_27",
+    "pack": "th_115_m2",
+    "word": "raise attention",
+    "syllable": "raise at · ten · tion [rez]",
+    "meaning": "phr. 引起關注；提高注意",
+    "shortAns": "phr. 引起關注；提高注意",
+    "hack": "📰 <b>二段 Q43 必背動詞搭配！</b><code>raise</code>（及物動詞：提高、喚起）常搭配 <b>attention / awareness / money</b>（募款）！",
+    "example": "In 1997, Buy Nothing Day moved to Black Friday to raise even more attention to the problem. (Q43)",
+    "cat": "chunks",
+    "catName": "📰 雜誌與克漏字"
+  },
+  {
+    "id": "th_115m2_28",
+    "pack": "th_115_m2",
+    "word": "recycle",
+    "syllable": "re · cy · cle [riˈsaɪkḷ]",
+    "meaning": "v. 回收再利用（字首 re- 表再次）",
+    "shortAns": "v. 回收再利用",
+    "hack": "📰 <b>二段 Q45 字首拆解！</b><code>re-(再次) + cycle(循環)</code> ＝ 回收再利用，環保閱讀題必出現！",
+    "example": "For example, they recycle old things, make repairs, and give things to others. (Q45)",
+    "cat": "roots",
+    "catName": "📰 雜誌與克漏字"
+  },
+  {
+    "id": "th_115m2_29",
+    "pack": "th_115_m2",
+    "word": "jealous",
+    "syllable": "jeal · ous [ˈdʒɛləs]",
+    "meaning": "adj. 嫉妒的；羨慕的（be jealous of）",
+    "shortAns": "adj. 嫉妒的；羨慕的",
+    "hack": "📰 <b>二段 Q46-50 主題核心字！</b>必背句型：<b>be jealous of + 人/物</b>（嫉妒某人／某事物）。",
+    "example": "You may say to yourself, 'I'm jealous of my classmate. He got the best grades.' (Q49)",
+    "cat": "phonics",
+    "catName": "📰 雜誌與克漏字"
+  },
+  {
+    "id": "th_115m2_30",
+    "pack": "th_115_m2",
+    "word": "be honest with",
+    "syllable": "hon · est [ˈɑnɪst]",
+    "meaning": "phr. 對……誠實（h 不發音！）",
+    "shortAns": "phr. 對……誠實",
+    "hack": "📰 <b>二段 Q48 雜誌必考片語！</b>「對某人誠實」介系詞用 <b>with</b> ➔ <code>be honest with oneself</code>；注意字首 h 不發音，冠詞用 <code>an honest person</code>！",
+    "example": "Jealousy can teach people to be honest with themselves. (Q48)",
+    "cat": "chunks",
+    "catName": "📰 雜誌與克漏字"
+  },
+  {
+    "id": "th_115m2_31",
+    "pack": "th_115_m2",
+    "word": "from a positive angle",
+    "syllable": "pos · i · tive an · gle [ˈæŋgḷ]",
+    "meaning": "phr. 從正向的角度（看待事情）",
+    "shortAns": "phr. 從正向的角度",
+    "hack": "📰 <b>二段 Q50 寫作加分詞組！</b><code>angle</code> 原意是數學的「角度」，引申為看事情的「觀點／立場」（勿與 angel 天使混淆！）。",
+    "example": "Next, see things from a positive angle. (Q50)",
+    "cat": "chunks",
+    "catName": "📰 雜誌與克漏字"
+  },
+  {
+    "id": "th_115m2_32",
+    "pack": "th_115_m2",
+    "word": "notice",
+    "syllable": "no · tice [ˈnotɪs]",
+    "meaning": "v. 注意到；察覺 / n. 通知；告示",
+    "shortAns": "v. 注意到；察覺 / n. 通知；告示",
+    "hack": "📰 <b>二段 Q49 雜誌核心字！</b>比 look 更強調「用心察覺到某個細節或情緒變化」。",
+    "example": "First, you have to notice the feeling of jealousy. (Q49)",
+    "cat": "phonics",
+    "catName": "📰 雜誌與克漏字"
+  },
+  {
+    "id": "th_115m2_33",
+    "pack": "th_115_m2",
+    "word": "national holiday",
+    "syllable": "na · tion · al [ˈnæʃənḷ]",
+    "meaning": "phr. 國定假日（nation + -al）",
+    "shortAns": "phr. 國定假日",
+    "hack": "📰 <b>二段 Q51 感恩節單元字！</b>名詞 <code>nation</code>（國家）加形容詞字尾 <code>-al</code> ➔ <b>national</b>（國家的、全國性的）。",
+    "example": "In the US, Thanksgiving Day is an important national holiday. (Q51)",
+    "cat": "roots",
+    "catName": "📰 雜誌與克漏字"
+  },
+  {
+    "id": "th_115m2_34",
+    "pack": "th_115_m2",
+    "word": "dessert",
+    "syllable": "des · sert [dɪˈzɝt]",
+    "meaning": "n. 甜點（雙 s＝超想吃兩份！）",
+    "shortAns": "n. 甜點",
+    "hack": "📰 <b>二段 Q53 超經典易混字！</b>口訣：<b>de<u>ss</u>ert（兩個 s＝Sweet 甜點想吃兩份）</b>；<b>de<u>s</u>ert（一個 s＝沙漠只有一粒沙）</b>！",
+    "example": "For dessert, they often have pumpkin pie. (Q53)",
+    "cat": "phonics",
+    "catName": "📰 雜誌與克漏字"
+  },
+  {
+    "id": "th_115m2_35",
+    "pack": "th_115_m2",
+    "word": "serve",
+    "syllable": "serve [sɝv]",
+    "meaning": "v. 供應（食物）；服務；發球",
+    "shortAns": "v. 供應",
+    "hack": "📰 <b>二段 Q54 動詞搭配！</b><code>serve food to + 人</code>＝供應食物給某人（名詞為 <code>service</code> 服務）。",
+    "example": "Some people also help serve food to the poor on Thanksgiving. (Q54)",
+    "cat": "phonics",
+    "catName": "📰 雜誌與克漏字"
+  },
+  {
+    "id": "th_115m2_36",
+    "pack": "th_115_m2",
+    "word": "crumbs & spills",
+    "syllable": "crumbs [krʌmz] / spills [spɪlz]",
+    "meaning": "n. 麵包餅乾碎屑 / 灑出物（液體）",
+    "shortAns": "n. 麵包餅乾碎屑 / 灑出物",
+    "hack": "📖 <b>二段 Q61 素養閱讀關鍵字！</b><code>crumb</code> 字尾 b 不發音，指餅乾麵包掉下來的碎屑；<code>spill</code> 指飲料打翻灑出來。",
+    "example": "Crumbs and spills on the floor make bugs and mice come into the museum. (Q61)",
+    "cat": "phonics",
+    "catName": "📖 閱讀素養字彙"
+  }
+];
+
+let currentPack = "th_115_m2";
+let statusMap = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+let currentFilter = "todo";
+let currentIdx = 0;
+let isFlipped = false;
+let syncTimer = null;
+
+function getPackCards() {
+  if (currentPack === "all") return CARDS_DB;
+  return CARDS_DB.filter(c => c.pack === currentPack);
+}
+
+function getFiltered() {
+  return getPackCards().filter(c => {
+    const entry = statusMap[c.id];
+    const s = (typeof entry === "object" && entry !== null) ? entry.status : (entry || "new");
+    if (currentFilter === "todo") return s !== "mastered";
+    if (currentFilter === "sos") return s === "sos";
+    if (currentFilter === "mastered") return s === "mastered";
+    return true;
+  });
+}
+
+function renderPackOptions() {
+  const sel = document.getElementById("pack-select");
+  let opts = "";
+  Object.keys(PACK_META).forEach(pid => {
+    const pCards = CARDS_DB.filter(c => c.pack === pid);
+    const done = pCards.filter(c => {
+      const e = statusMap[c.id];
+      return ((typeof e === "object" && e) ? e.status : e) === "mastered";
+    }).length;
+    const selAttr = pid === currentPack ? "selected" : "";
+    opts += `<option value="${pid}" ${selAttr}>🎯 ${PACK_META[pid]} (${done}/${pCards.length} 已封印)</option>`;
+  });
+  const allDone = CARDS_DB.filter(c => {
+    const e = statusMap[c.id];
+    return ((typeof e === "object" && e) ? e.status : e) === "mastered";
+  }).length;
+  const allSel = currentPack === "all" ? "selected" : "";
+  opts += `<option value="all" ${allSel}>📚 跨週全部進度總複習 (${allDone}/${CARDS_DB.length} 已封印)</option>`;
+  sel.innerHTML = opts;
+}
+
+function changePack(pid) {
+  currentPack = pid;
+  currentIdx = 0;
+  isFlipped = false;
+  render();
+}
+
+function updateStats() {
+  const pCards = getPackCards();
+  let done = 0, sos = 0;
+  pCards.forEach(c => {
+    const e = statusMap[c.id];
+    const s = (typeof e === "object" && e) ? e.status : (e || "new");
+    if (s === "mastered") done++;
+    if (s === "sos") sos++;
+  });
+  document.getElementById("st-total").textContent = pCards.length;
+  document.getElementById("st-done").textContent = done;
+  document.getElementById("st-sos").textContent = sos;
+  document.getElementById("st-todo").textContent = pCards.length - done;
+  renderPackOptions();
+}
+
+function pushCloudSync() {
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => {
+    const badge = document.getElementById("sync-badge");
+    const payload = {
+      type: "thomas_state_sync",
+      student: "Thomas",
+      timestamp: new Date().toISOString(),
+      cards: statusMap
+    };
+    fetch("https://ntfy.sh/" + CLOUD_TOPIC, {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }).then(() => {
+      badge.textContent = "☁️ 雲端已同步";
+    }).catch(() => {
+      badge.textContent = "💾 本機已儲存";
+    });
+  }, 700);
+}
+
+function speak(text, ev) {
+  if (ev) ev.stopPropagation();
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const clean = text.replace(/\s*\+\s*V-ing/g, "").replace(/\.\.\./g, "").replace(/\s*\/\s*/g, ", ");
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = "en-US";
+  u.rate = 0.92;
+  window.speechSynthesis.speak(u);
+}
+
+function render() {
+  updateStats();
+  const list = getFiltered();
+  const box = document.getElementById("card-content");
+  if (list.length === 0) {
+    box.innerHTML = '<div class="empty-state">🎉 這個分類已經全部清零破關！切換上方分類或進度繼續複習吧！</div>';
+    document.getElementById("counter").textContent = "0 / 0";
+    return;
+  }
+  if (currentIdx >= list.length) currentIdx = 0;
+  if (currentIdx < 0) currentIdx = list.length - 1;
+  const c = list[currentIdx];
+  const e = statusMap[c.id];
+  const st = (typeof e === "object" && e) ? e.status : (e || "new");
+  const stBadge = st === "mastered" ? "😎 已封印" : (st === "sos" ? "🆘 睡前急救" : (st === "review" ? "🤔 待複習" : "🆕 新卡"));
+  box.innerHTML = `
+    <div class="card-meta">
+      <span class="cat-pill">${c.catName}</span>
+      <span>${stBadge} · ${c.id}</span>
+    </div>
+    <div class="word-area">
+      <div class="word">${c.word}</div>
+      <div class="syllable">${c.syllable}</div>
+      <button class="speak-btn" onclick="speak('${c.word.replace(/'/g, "\\'")}', event)">🔊 真人發音</button>
+    </div>
+    <div class="back-panel ${isFlipped ? 'show' : ''}">
+      <div class="meaning">${c.meaning}</div>
+      <div class="hack">${c.hack}</div>
+      <div class="example">例句：${c.example}</div>
+    </div>
+    <div class="tap-hint">${isFlipped ? '👇 請選擇下方記憶狀態按鈕（鍵盤 1 / 2 / 3）' : '👆 點擊卡片或按空白鍵翻面'}</div>
+  `;
+  document.getElementById("counter").textContent = `${currentIdx + 1} / ${list.length}`;
+}
+
+function flipCard() { isFlipped = !isFlipped; render(); }
+
+function mark(state) {
+  const list = getFiltered();
+  if (!list.length) return;
+  const c = list[currentIdx];
+  const prev = statusMap[c.id];
+  const errCount = ((typeof prev === "object" && prev) ? (prev.errCount || 0) : 0) + (state === "sos" ? 1 : 0);
+  statusMap[c.id] = { status: state, errCount: errCount, updatedAt: new Date().toISOString() };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(statusMap));
+  pushCloudSync();
+  isFlipped = false;
+  if (!(currentFilter === "todo" && state === "mastered")) {
+    currentIdx++;
+  }
+  render();
+}
+
+function step(delta) { isFlipped = false; currentIdx += delta; render(); }
+
+function setFilter(f, btn) {
+  currentFilter = f; currentIdx = 0; isFlipped = false;
+  document.querySelectorAll(".f-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  render();
+}
+
+document.addEventListener("keydown", (ev) => {
+  if (ev.code === "Space") { ev.preventDefault(); flipCard(); }
+  else if (ev.key === "ArrowRight") step(1);
+  else if (ev.key === "ArrowLeft") step(-1);
+  else if (ev.key === "1") mark("mastered");
+  else if (ev.key === "2") mark("review");
+  else if (ev.key === "3") mark("sos");
+});
+
+render();
+</script>
+</body>
+</html>
